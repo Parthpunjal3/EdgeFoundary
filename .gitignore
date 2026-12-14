@@ -1,5 +1,4 @@
-
-# Windows system files
+# Windows
 desktop.ini
 Thumbs.db
 
@@ -9,10 +8,13 @@ __pycache__/
 .venv/
 venv/
 
-# Environment secrets
+# Environment variables
 .env
 .env.*
 
-# Node
+# Node.js
 node_modules/
 dist/
+
+# IDE
+.vscode/
