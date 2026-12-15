@@ -14,3 +14,4 @@ psycopg[binary]
 
 # HTTP requests
 httpx
+alembic==1.20.1
