@@ -1,0 +1,16 @@
+
+# Backend framework
+fastapi
+uvicorn[standard]
+
+# Data validation and configuration
+pydantic
+pydantic-settings
+python-dotenv
+
+# Database
+sqlalchemy
+psycopg[binary]
+
+# HTTP requests
+httpx

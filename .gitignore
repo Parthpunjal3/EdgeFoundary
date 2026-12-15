@@ -9,8 +9,10 @@ __pycache__/
 venv/
 
 # Environment variables
+# Environment variables
 .env
 .env.*
+!.env.example
 
 # Node.js
 node_modules/
