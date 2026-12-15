@@ -8,7 +8,7 @@ from alembic import context
 
 from services.api.app.core.config import settings
 from services.api.app.db.database import Base
-from services.api.app.models.project import Project
+from services.api.app.models import Project, User
 
 
 config = context.config

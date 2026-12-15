@@ -7,11 +7,19 @@ uvicorn[standard]
 pydantic
 pydantic-settings
 python-dotenv
+email-validator
 
 # Database
 sqlalchemy
 psycopg[binary]
+alembic==1.20.1
 
 # HTTP requests
 httpx
-alembic==1.20.1
+
+# Authentication and security
+pwdlib[argon2]
+PyJWT
+
+# Testing
+pytest==9.2.0
