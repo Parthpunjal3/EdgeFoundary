@@ -1,5 +1,6 @@
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,5 +26,29 @@ class ScenarioResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ScenarioVersionCreate(BaseModel):
+    schema_version: str = Field(
+        default="1.0",
+        min_length=1,
+        max_length=20
+    )
+
+    configuration: dict[str, Any] = Field(
+        description="Complete driving scenario configuration"
+    )
+
+
+class ScenarioVersionResponse(BaseModel):
+    id: int
+    scenario_id: int
+    version_number: int
+    schema_version: str
+    configuration: dict[str, Any]
+    created_by: int
+    created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

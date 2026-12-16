@@ -10,8 +10,9 @@ from services.api.app.main import app
 from services.api.app.db.database import Base
 from services.api.app.db.session import get_db
 
-# Ensure all models are registered with SQLAlchemy
+# Register all SQLAlchemy models
 from services.api.app.models.scenario import Scenario
+from services.api.app.models.scenario_version import ScenarioVersion
 from services.api.app.models.project import Project
 from services.api.app.models.user import User
 
@@ -93,6 +94,43 @@ def create_project(client, headers):
 
     return response.json()["id"]
 
+
+def create_test_scenario(client, headers):
+    project_id = create_project(client, headers)
+
+    response = client.post(
+        "/api/v1/scenarios/",
+        headers=headers,
+        json={
+            "project_id": project_id,
+            "name": "Version Test Scenario",
+            "description": "Testing scenario versions"
+        }
+    )
+
+    assert response.status_code == 201
+
+    return response.json()["id"]
+
+
+def create_version_payload(description, vehicle_count):
+    return {
+        "schema_version": "1.0",
+        "configuration": {
+            "schema_version": "1.0",
+            "name": "Version Test Scenario",
+            "description": description,
+            "traffic": {
+                "vehicle_count": vehicle_count,
+                "pedestrian_count": 2
+            }
+        }
+    }
+
+
+# --------------------------------------------------
+# Scenario CRUD Tests
+# --------------------------------------------------
 
 def test_member_create_scenario(client):
     headers = create_user_and_login(
@@ -303,3 +341,108 @@ def test_member_cannot_create_scenario_in_other_user_project(client):
     )
 
     assert response.status_code == 404
+
+
+# --------------------------------------------------
+# Scenario Version Tests
+# --------------------------------------------------
+
+def test_member_create_scenario_version(client):
+    headers = create_user_and_login(
+        client,
+        "version_create@example.com"
+    )
+
+    scenario_id = create_test_scenario(client, headers)
+
+    response = client.post(
+        f"/api/v1/scenarios/{scenario_id}/versions",
+        headers=headers,
+        json=create_version_payload("First version", 5)
+    )
+
+    assert response.status_code == 201
+    assert response.json()["scenario_id"] == scenario_id
+    assert response.json()["version_number"] == 1
+    assert response.json()["configuration"]["traffic"]["vehicle_count"] == 5
+
+
+def test_scenario_versions_increment_and_preserve_history(client):
+    headers = create_user_and_login(
+        client,
+        "version_history@example.com"
+    )
+
+    scenario_id = create_test_scenario(client, headers)
+
+    first_response = client.post(
+        f"/api/v1/scenarios/{scenario_id}/versions",
+        headers=headers,
+        json=create_version_payload("First version", 5)
+    )
+
+    second_response = client.post(
+        f"/api/v1/scenarios/{scenario_id}/versions",
+        headers=headers,
+        json=create_version_payload("Second version", 10)
+    )
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 201
+
+    assert first_response.json()["version_number"] == 1
+    assert second_response.json()["version_number"] == 2
+
+    history_response = client.get(
+        f"/api/v1/scenarios/{scenario_id}/versions",
+        headers=headers
+    )
+
+    assert history_response.status_code == 200
+
+    history = history_response.json()
+
+    assert len(history) == 2
+    assert history[0]["version_number"] == 2
+    assert history[1]["version_number"] == 1
+
+    # Previous version must retain its original configuration
+    assert history[1]["configuration"]["traffic"]["vehicle_count"] == 5
+    assert history[0]["configuration"]["traffic"]["vehicle_count"] == 10
+
+
+def test_member_cannot_access_other_user_scenario_versions(client):
+    owner_headers = create_user_and_login(
+        client,
+        "version_owner@example.com"
+    )
+
+    other_headers = create_user_and_login(
+        client,
+        "version_other@example.com"
+    )
+
+    scenario_id = create_test_scenario(client, owner_headers)
+
+    response = client.get(
+        f"/api/v1/scenarios/{scenario_id}/versions",
+        headers=other_headers
+    )
+
+    assert response.status_code == 404
+
+
+def test_member_cannot_create_version_without_authentication(client):
+    headers = create_user_and_login(
+        client,
+        "version_auth@example.com"
+    )
+
+    scenario_id = create_test_scenario(client, headers)
+
+    response = client.post(
+        f"/api/v1/scenarios/{scenario_id}/versions",
+        json=create_version_payload("Unauthorized version", 5)
+    )
+
+    assert response.status_code == 401

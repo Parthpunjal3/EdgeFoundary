@@ -1,16 +1,21 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 from services.api.app.db.session import get_db
 from services.api.app.models.scenario import Scenario
+from services.api.app.models.scenario_version import ScenarioVersion
 from services.api.app.models.project import Project
 from services.api.app.models.user import User
 
 from services.api.app.schemas.scenario import (
     ScenarioCreate,
     ScenarioUpdate,
-    ScenarioResponse
+    ScenarioResponse,
+    ScenarioVersionCreate,
+    ScenarioVersionResponse
 )
 
 from services.api.app.core.dependencies import get_current_user
@@ -198,3 +203,92 @@ def delete_scenario(
         "message": "Scenario deleted successfully",
         "scenario_id": scenario_id
     }
+
+
+# 6. Create a new scenario version
+@router.post(
+    "/{scenario_id}/versions",
+    response_model=ScenarioVersionResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def create_scenario_version(
+    scenario_id: int,
+    version_data: ScenarioVersionCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    scenario = get_accessible_scenarios(
+        db,
+        current_user
+    ).filter(
+        Scenario.id == scenario_id
+    ).first()
+
+    if scenario is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Scenario not found"
+        )
+
+    try:
+        latest_version = db.query(
+            func.max(ScenarioVersion.version_number)
+        ).filter(
+            ScenarioVersion.scenario_id == scenario_id
+        ).scalar()
+
+        next_version = (latest_version or 0) + 1
+
+        new_version = ScenarioVersion(
+            scenario_id=scenario_id,
+            version_number=next_version,
+            schema_version=version_data.schema_version,
+            configuration=version_data.configuration,
+            created_by=current_user.id
+        )
+
+        db.add(new_version)
+        db.commit()
+        db.refresh(new_version)
+
+        return new_version
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Version conflict. Please retry."
+        )
+
+
+# 7. Get all versions of a scenario
+@router.get(
+    "/{scenario_id}/versions",
+    response_model=list[ScenarioVersionResponse]
+)
+def get_scenario_versions(
+    scenario_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    scenario = get_accessible_scenarios(
+        db,
+        current_user
+    ).filter(
+        Scenario.id == scenario_id
+    ).first()
+
+    if scenario is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Scenario not found"
+        )
+
+    return db.query(
+        ScenarioVersion
+    ).filter(
+        ScenarioVersion.scenario_id == scenario_id
+    ).order_by(
+        ScenarioVersion.version_number.desc()
+    ).all()
