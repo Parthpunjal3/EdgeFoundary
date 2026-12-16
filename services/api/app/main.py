@@ -9,6 +9,7 @@ from services.api.app.api.v1.endpoints import (
     auth,
     scenarios,
     simulations,
+    evaluations,
 )
 
 from services.api.app.core.config import settings
@@ -51,5 +52,10 @@ app.include_router(
 
 app.include_router(
     simulations.router,
+    prefix=settings.API_V1_PREFIX
+)
+
+app.include_router(
+    evaluations.router,
     prefix=settings.API_V1_PREFIX
 )
