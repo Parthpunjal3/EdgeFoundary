@@ -5,8 +5,10 @@ from services.api.app.api.v1.endpoints import (
     health,
     root,
     projects,
-    auth
+    auth,
+    scenarios
 )
+
 from services.api.app.core.config import settings
 
 
@@ -27,5 +29,10 @@ app.include_router(
 
 app.include_router(
     auth.router,
+    prefix=settings.API_V1_PREFIX
+)
+
+app.include_router(
+    scenarios.router,
     prefix=settings.API_V1_PREFIX
 )
