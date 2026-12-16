@@ -5,7 +5,7 @@ const navigation = [
   { name: 'Dashboard', icon: '◫', path: '/' },
   { name: 'Projects', icon: '▦', path: '/projects' },
   { name: 'Scenarios', icon: '◈', path: '/scenarios' },
-  { name: 'Simulations', icon: '▷', path: null },
+  { name: 'Simulations', icon: '▷', path: '/simulations' },
   { name: 'Evaluations', icon: '◎', path: null },
   { name: 'Results & Reports', icon: '▤', path: null },
 ]

@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import DashboardPage from './pages/DashboardPage'
 import ProjectsPage from './pages/ProjectsPage'
 import ScenariosPage from './pages/ScenariosPage'
+import SimulationsPage from './pages/SimulationsPage'
 
 function App() {
   return (
@@ -12,6 +13,7 @@ function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/scenarios" element={<ScenariosPage />} />
+        <Route path="/simulations" element={<SimulationsPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
